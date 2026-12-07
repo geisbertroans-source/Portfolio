@@ -4,26 +4,24 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Geisx — Video Editor</title>
-<meta name="theme-color" content="#05060b">
+<meta name="theme-color" content="#f2e4c4">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Space+Mono:wght@400;700&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div class="loader" id="loader"><div class="loader-num" id="loaderNum">00</div><div class="loader-bar"><i id="loaderBar"></i></div></div>
-<div class="progress" id="progress"></div>
-<div class="cursor" id="cursor"></div>
-<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
-<div class="grain"></div>
+<div class="scrub" id="scrub"><span class="tc" id="tc">00:00:00</span><div class="rail" id="rail" role="slider" tabindex="0" aria-label="Scrub through the page" aria-valuemin="0" aria-valuemax="100"><div class="segs" id="segs"></div><i class="head-line" id="playhead"></i></div></div>
+<div class="flash" id="flash" aria-hidden="true"></div>
 
-<header class="nav glass">
+<header class="nav">
   <a href="#home" class="logo">Geisx<b>.</b></a>
   <nav class="links">
     <a href="#work">Work</a><a href="#process">Process</a><a href="#services">Services</a><a href="#contact">Contact</a>
   </nav>
-  <a href="#contact" class="pill mag">Let's talk</a>
+  <a href="#contact" class="pill">Let's talk</a>
   <button class="burger" id="menuButton" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
 </header>
 
@@ -38,50 +36,121 @@
     <h1 id="heroTitle" aria-label="Geis">Geis</h1>
     <p class="lead">Video editor from the Philippines. I cut short-form videos, trailers, ads, event highlights and school projects.</p>
     <div class="btns">
-      <a href="#work" class="btn mag">Watch my work</a>
-      <a href="#contact" class="btn ghost mag">Work with me</a>
+      <a href="#work" class="btn">Watch my work</a>
+      <a href="#contact" class="btn ghost">Work with me</a>
     </div>
     <p class="hint">Tap my photo. Deal the cards below and pick a video.</p>
   </div>
 
-  <div class="hero-art" data-tilt>
-    <div class="ring"></div>
-    <div class="frame glass" id="frame" role="button" tabindex="0" aria-label="Tap the photo to change it">
-      <img src="Formal.png" alt="Geis" class="portrait" id="pFormal" onerror="this.style.display='none'">
-      <img src="shades.png" alt="Geis wearing shades" class="portrait alt" id="pShades" aria-hidden="true">
-      <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
-      <span class="tap" id="tapHint">Tap me</span>
-    </div>
-  </div>
+  <div class="hero-art" id="idSpot"></div>
 
+  <svg class="lace" id="lace" aria-hidden="true">
+    <path class="strap-edge" id="edgeL"/><path class="strap strap-l" id="strapL"/>
+    <path class="strap-edge" id="edgeR"/><path class="strap strap-r" id="strapR"/>
+    <text dy="3.5"><textPath href="#strapL" startOffset="12">Geisx ● Geisx ● Geisx ● Geisx ● Geisx ● Geisx</textPath></text>
+    <text dy="3.5"><textPath href="#strapR" startOffset="40">Geisx ● Geisx ● Geisx ● Geisx ● Geisx ● Geisx</textPath></text>
+  </svg>
+  <div class="idcard" id="idCard" role="button" tabindex="0" aria-label="ID card of Geis. Drag or tap to swing it">
+    <i class="clip"></i><i class="slot"></i>
+    <div class="id-top"><b class="logo">Geisx<b>.</b></b></div>
+    <div class="id-photo"><img src="formal.png" alt="Geis" draggable="false"></div>
+    <div class="id-info"><strong>Geis</strong><span>Video Editor</span><i class="barcode"></i></div>
+    <span class="tap" id="tapHint">Tap me</span>
+    <span class="pullhint">Pull me down ↓</span>
+  </div>
   </section>
 
 <section class="sec" id="work">
   <div class="head">
-    <h2 class="chrome">Things I've edited</h2>
+    <h2 class="display">Things I've edited</h2>
     <p>Short-form content, trailers, advertisements, event highlights and school projects. Tap a card to watch it right here.</p>
   </div>
-  <div class="filters" id="filters"></div>
-  <div class="stage" id="stage"><p class="stage-empty" id="stageEmpty">Deal the cards, then drag one in here to watch it.</p></div>
-  <div class="deck" id="grid" role="group" aria-label="Video cards"></div>
-  <div class="deck-ui"><p id="deckHint">Tap the pile to deal the cards.</p><button class="filter" id="stackBtn" hidden>Stack cards</button></div>
+  <div class="win explorer" id="explorer">
+    <div class="titlebar"><span id="winTitle">Things I've edited</span><span class="dotsbar" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="addr">
+      <button type="button" id="backBtn" aria-label="Back" disabled>←</button>
+      <div class="path" id="path"></div>
+    </div>
+    <div class="ex-body">
+      <aside class="tree" id="tree"></aside>
+      <div class="files" id="files"></div>
+    </div>
+    <div class="status"><span id="count"></span></div>
+  </div>
+</section>
+
+<section class="sec" id="lab">
+  <div class="head"><h2 class="display">The edit bay</h2><p>Play around: grade the shot, then cut the timeline into the right order.</p></div>
+  <div class="lab">
+    <div class="win">
+      <div class="titlebar"><span>Color grade</span><span class="dotsbar" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="grade" id="grade">
+        <img src="formal.png" alt="Original shot" draggable="false">
+        <div class="after" id="after"><img src="formal.png" alt="Graded shot" draggable="false"></div>
+        <span class="tag l">After</span><span class="tag r">Before</span>
+        <div class="wipe" aria-hidden="true"><i>⇆</i></div>
+        <input type="range" id="wipe" min="0" max="100" value="50" aria-label="Compare before and after">
+      </div>
+      <div class="presets" id="presets"></div>
+    </div>
+    <div class="win">
+      <div class="titlebar"><span>Timeline</span><span class="dotsbar" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="cutroom">
+        <div class="monitor" id="monitor" aria-live="polite"><b id="monBig">▶</b><span id="monText">Drag the clips into order, or tap two to swap them.</span></div>
+        <div class="track" id="track"></div>
+        <p class="puzzle-hint" id="puzzleHint" aria-live="polite">Hint: think about what happens first, before any cutting.</p>
+        <div class="render"><i id="renderBar"></i></div>
+        <div class="cutbtns"><button type="button" class="btn" id="playCut">Play my cut</button><button type="button" class="btn ghost" id="shuffle">Shuffle</button><button type="button" class="btn ghost" id="hintBtn">Hint</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="testimonials">
+  <div class="head"><h2 class="display">Clients I've edited for</h2></div>
+  <div class="clients">
+    <article class="win client">
+      <div class="titlebar"><span>@popsnaxworld</span><span class="dotsbar" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="client-body">
+        <h3>Pop SNAX</h3>
+        <ul><li>Part-time</li><li>5 months · Ongoing</li><li>Short-form &amp; long-form</li></ul>
+        <a href="https://www.youtube.com/@popsnaxworld" target="_blank" rel="noopener noreferrer">Visit YouTube channel ↗</a>
+      </div>
+    </article>
+    <article class="win client">
+      <div class="titlebar"><span>@EthanMcMahonDogTraining</span><span class="dotsbar" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="client-body">
+        <h3>Ethan McMahon Dog Training</h3>
+        <ul><li>Part-time</li><li>4 months</li><li>Short-form &amp; long-form</li></ul>
+        <a href="https://www.youtube.com/@EthanMcMahonDogTraining" target="_blank" rel="noopener noreferrer">Visit YouTube channel ↗</a>
+      </div>
+    </article>
+    <article class="win client">
+      <div class="titlebar"><span>@the_shah_raza</span><span class="dotsbar" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <div class="client-body">
+        <h3>the_shah_raza</h3>
+        <ul><li>Part-time</li><li>About 7 months</li><li>Short-form</li></ul>
+        <a href="https://www.instagram.com/the_shah_raza/" target="_blank" rel="noopener noreferrer">Visit Instagram ↗</a>
+      </div>
+    </article>
+  </div>
 </section>
 
 <section class="sec" id="process">
   <div class="head">
-    <h2 class="chrome">From raw footage to final cut</h2>
+    <h2 class="display">From raw footage to final cut</h2>
     <p>I keep the process simple, organized, and focused on making the final video work.</p>
   </div>
   <div class="steps">
-    <article class="step glass" data-tilt><b>01</b><h3>Understand</h3><p>I learn the project's purpose, audience, references, and the feeling the video needs to create.</p></article>
-    <article class="step glass" data-tilt><b>02</b><h3>Plan</h3><p>I go through the footage, find the strongest moments, then set structure, pacing, music, and visual direction.</p></article>
-    <article class="step glass" data-tilt><b>03</b><h3>Edit</h3><p>I build the edit with cuts, captions, sound effects, transitions, motion graphics, and visual elements.</p></article>
-    <article class="step glass" data-tilt><b>04</b><h3>Refine</h3><p>I review everything, make revisions, clean up the details, and prepare the final video for delivery.</p></article>
+    <article class="step"><b>01</b><h3>Understand</h3><p>I learn the project's purpose, audience, references, and the feeling the video needs to create.</p></article>
+    <article class="step"><b>02</b><h3>Plan</h3><p>I go through the footage, find the strongest moments, then set structure, pacing, music, and visual direction.</p></article>
+    <article class="step"><b>03</b><h3>Edit</h3><p>I build the edit with cuts, captions, sound effects, transitions, motion graphics, and visual elements.</p></article>
+    <article class="step"><b>04</b><h3>Refine</h3><p>I review everything, make revisions, clean up the details, and prepare the final video for delivery.</p></article>
   </div>
 </section>
 
 <section class="sec" id="services">
-  <div class="head"><h2 class="chrome">What I can help with</h2></div>
+  <div class="head"><h2 class="display">What I can help with</h2></div>
   <div class="svc">
     <details class="glass" open><summary>Short-form content</summary><p>TikTok, Reels, Shorts, social media edits, captions, hooks, pacing, and retention-focused editing.</p></details>
     <details class="glass"><summary>Long-form &amp; trailers</summary><p>Longer videos, trailers, teasers, storytelling, pacing, music, and cinematic editing.</p></details>
@@ -93,11 +162,11 @@
 
 <section class="sec contact" id="contact">
   <div>
-    <h2 class="chrome big">Have something in mind?</h2>
+    <h2 class="display big">Have something in mind?</h2>
     <p class="lead">If you have a video that needs editing, reach out. Let's work on it.</p>
-    <a href="mailto:geisbertroans@gmail.com" class="btn mag">Email me</a>
+    <a href="mailto:geisbertroans@gmail.com" class="btn">Email me</a>
   </div>
-  <div class="cbox glass">
+  <div class="cbox">
     <a href="mailto:geisbertroans@gmail.com"><span>Email</span>geisbertroans@gmail.com</a>
     <a href="https://www.facebook.com/profile.php?id=61576937462979" target="_blank" rel="noopener noreferrer"><span>Facebook</span>Open profile ↗</a>
     <a href="https://www.linkedin.com/in/geis-sabater/" target="_blank" rel="noopener noreferrer"><span>LinkedIn</span>Open profile ↗</a>
@@ -110,7 +179,7 @@
 
 <div class="ask-tip" id="askTip" role="status" aria-live="polite"></div>
 <button class="ask" id="askBtn" aria-expanded="false" aria-controls="chat">
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0l2.6 9.4L24 12l-9.4 2.6L12 24l-2.6-9.4L0 12l9.4-2.6z"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h20v14H11l-6 5v-5H2z"/></svg>
   <span>Ask Geisx anything</span>
 </button>
 <section class="chat" id="chat" aria-label="Ask Geisx" aria-hidden="true">
@@ -121,8 +190,8 @@
 </section>
 
 <div class="modal" id="modal" aria-hidden="true">
-  <div class="modal-box glass" id="modalBox">
-    <button class="close" id="close" aria-label="Close video">✕</button>
+  <div class="modal-box win" id="modalBox">
+    <div class="titlebar"><span id="vidName"></span><button class="close" id="close" aria-label="Close video">✕</button></div>
     <div class="player" id="player"></div>
     <a class="yt" id="ytLink" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>
   </div>
