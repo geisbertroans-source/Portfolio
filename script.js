@@ -11,7 +11,6 @@ const VIDEOS = [
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
-const fine = matchMedia("(hover:hover) and (pointer:fine)").matches;
 const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
 
 /* ===== LOADER ===== */
@@ -42,281 +41,353 @@ const setMenu = open => { menu.classList.toggle("active", open); burger.classLis
 burger.addEventListener("click", () => setMenu(!menu.classList.contains("active")));
 $$("a", menu).forEach(a => a.addEventListener("click", () => setMenu(false)));
 
-/* ===== SCROLL PROGRESS + PARALLAX ===== */
-const bar = $("#progress"), orbs = $$(".orb");
-const onScroll = () => {
-  const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
-  bar.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-  orbs.forEach((o, i) => o.style.transform = `translateY(${y * (0.05 + i * 0.04)}px)`);
-};
-addEventListener("scroll", onScroll, { passive: true }); onScroll();
-
-/* ===== HERO TITLE: split letters + pointer shift ===== */
+/* ===== HERO TITLE: split letters ===== */
 const title = $("#heroTitle");
 title.innerHTML = [...title.textContent].map((c, i) => `<span class="ch" aria-hidden="true" style="--i:${i}">${c}</span>`).join("");
 
-/* ===== GALLERY: pile of playing cards that fans out ===== */
-const grid = $("#grid"), filtersEl = $("#filters"), deck = grid, counts = {};
-const hint = $("#deckHint"), stackBtn = $("#stackBtn"), narrow = matchMedia("(max-width:700px)");
-filtersEl.innerHTML = FILTERS.map(([k, t], i) => `<button class="filter${i ? "" : " active"}" data-f="${k}">${t}</button>`).join("");
-grid.innerHTML = VIDEOS.map(([cat, id, v]) => {
-  counts[cat] = (counts[cat] || 0) + 1;
-  const name = `${LABELS[cat]}${" " + String(counts[cat]).padStart(2, "0")}`;
-  return `<button class="card" data-cat="${cat}" data-id="${id}" data-v="${v}" aria-label="Play ${name}">
-    <img src="https://img.youtube.com/vi/${id}/${v ? "hqdefault" : "maxresdefault"}.jpg" data-fb="https://img.youtube.com/vi/${id}/hqdefault.jpg" alt="${name}" loading="lazy" draggable="false">
-    <span class="suit">✦</span><span class="play">▶</span><span class="meta"><small>${LABELS[cat].replace(" Edit", "")}</small><strong>${name}</strong></span><span class="back"><b>✦</b></span></button>`;
-}).join("");
-$$(".card img").forEach(img => {
-  const fix = () => { if (img.dataset.fb && img.src !== img.dataset.fb) img.src = img.dataset.fb; };
-  img.addEventListener("error", fix);
-  img.addEventListener("load", () => { if (img.naturalWidth <= 120) fix(); });
-});
-const cardEls = $$(".card", deck);
-cardEls.forEach(c => { c.dataset.r = (Math.random() - 0.5) * 6; c.dataset.jx = (Math.random() - 0.5) * 12; c.dataset.jy = (Math.random() - 0.5) * 8; });
+/* ===== SOUND + CUT FLASH ===== */
+let audio;
+function clack(freq = 900, len = 0.07) {
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = "square"; o.frequency.setValueAtTime(freq, audio.currentTime); o.frequency.exponentialRampToValueAtTime(80, audio.currentTime + len);
+    g.gain.setValueAtTime(0.08, audio.currentTime); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + len);
+    o.connect(g).connect(audio.destination); o.start(); o.stop(audio.currentTime + len);
+  } catch (_) {}
+}
+const flash = () => { if (calm) return; const f = $("#flash"); f.classList.remove("go"); void f.offsetWidth; f.classList.add("go"); };
 
-let fan = false, shift = 0, sel = null, item = null, cfgNow = { R: 500, step: 8.5, maxA: 68 };
-const rad = d => d * Math.PI / 180;
-const stage = $("#stage"), stageEmpty = $("#stageEmpty");
-const hidden = c => c.classList.contains("off") || c.classList.contains("taken");
-function layout() {
-  const m = narrow.matches, maxA = m ? 44 : 68;
-  const vis = cardEls.filter(c => !hidden(c)), n = vis.length, mid = (n - 1) / 2;
-  const base = m ? 12 : 8.5, step = n > 1 ? Math.min(m ? 18 : 16, Math.max(base, maxA * 1.6 / (n - 1))) : base;
-  const cw = cardEls[0].offsetWidth, ch = cardEls[0].offsetHeight;
-  const R = Math.max(150, Math.min(m ? 400 : 640, (deck.clientWidth / 2 - cw / 2 - 8) / Math.sin(rad(maxA))));
-  cfgNow = { R, step, maxA };
-  deck.style.setProperty("--oy", (ch / 2 + R) + "px");
-  const lim = Math.max(0, mid - maxA / step); shift = Math.max(-lim, Math.min(lim, shift));
-  deck.style.height = (fan ? ch + R * (1 - Math.cos(rad(maxA))) + cw * 0.65 + 60 : ch + 110) + "px";
-  let k = 0;
-  cardEls.forEach(c => {
-    if (hidden(c)) { c.style.opacity = "0"; c.style.pointerEvents = "none"; c.style.zIndex = 0; return; }
-    if (fan) {
-      const th = (k - mid + shift) * step, over = Math.abs(th) - maxA, o = over <= 0 ? 1 : Math.max(0, 1 - over / step);
-      c.style.setProperty("--a", th.toFixed(2) + "deg"); c.style.setProperty("--tx", "0px"); c.style.setProperty("--ty", "0px");
-      c.style.opacity = o; c.style.pointerEvents = o < 0.5 ? "none" : "";
-    } else {
-      c.style.setProperty("--a", c.dataset.r + "deg"); c.style.setProperty("--tx", c.dataset.jx + "px"); c.style.setProperty("--ty", (+c.dataset.jy - k * 0.7) + "px");
-      c.style.opacity = ""; c.style.pointerEvents = "";
-    }
-    c.style.zIndex = 10 + k++;
-  });
-}
-const stagger = rev => { const vis = cardEls.filter(c => !hidden(c)), n = vis.length; vis.forEach((c, i) => c.style.transitionDelay = ((rev ? n - 1 - i : i) * 38) + "ms"); setTimeout(() => cardEls.forEach(c => c.style.transitionDelay = ""), 1700); };
-function words() {
-  hint.textContent = !fan ? "Tap the pile to deal the cards." : sel ? "Drag the video back down onto the cards to pick another." : "Drag a card up into the box (or tap it). Swipe sideways to browse.";
-  if (!sel) stageEmpty.textContent = fan ? "Drag a card here to watch it." : "Deal the cards, then drag one in here to watch it.";
-}
-function setFan(on) {
-  fan = on; shift = 0; stagger(!on); deck.classList.toggle("fan", on); layout();
-  stackBtn.hidden = !on; words();
-}
-stackBtn.addEventListener("click", () => setFan(false));
-layout(); words(); addEventListener("resize", layout); narrow.addEventListener("change", layout);
-
-/* only the cards of the chosen type are dealt */
-filtersEl.addEventListener("click", e => {
-  const b = e.target.closest(".filter"); if (!b) return;
-  $$(".filter", filtersEl).forEach(f => f.classList.toggle("active", f === b));
-  cardEls.forEach(c => c.classList.toggle("off", !(b.dataset.f === "all" || c.dataset.cat === b.dataset.f)));
-  if (!fan) setFan(true); else { shift = 0; stagger(false); layout(); }
-});
-
-/* ---- selected video sits in the stage ---- */
-function select(card) {
-  if (sel) release();
-  sel = card; card.classList.add("taken");
-  const v = card.dataset.v === "1", id = card.dataset.id, name = card.getAttribute("aria-label").replace("Play ", "");
-  item = document.createElement("div"); item.className = "sitem glass " + (v ? "v" : "h");
-  item.innerHTML = `<div class="grip" title="Drag me back onto the cards"><span>⠿ ${name}</span><button type="button" class="ret">Back to cards</button></div><div class="splayer"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="${name}"></iframe></div>`;
-  stageEmpty.hidden = true; stage.classList.add("has"); stage.appendChild(item);
-  bindItem(item); layout(); words();
-}
-function release() {
-  if (!sel) return;
-  item.remove(); sel.classList.remove("taken"); sel = item = null;
-  stage.classList.remove("has"); stageEmpty.hidden = false; layout(); words();
-}
-const inside = (e, el, pad) => { const r = el.getBoundingClientRect(); return e.clientX > r.left - pad && e.clientX < r.right + pad && e.clientY > r.top - pad && e.clientY < r.bottom + pad; };
-function bindItem(el) {
-  const g = $(".grip", el); let sx, sy, on = false;
-  $(".ret", el).addEventListener("click", release);
-  g.addEventListener("pointerdown", e => {
-    if (e.target.closest(".ret")) return;
-    on = true; sx = e.clientX; sy = e.clientY; g.setPointerCapture(e.pointerId); el.classList.add("dragging");
-  });
-  g.addEventListener("pointermove", e => {
-    if (!on) return; const dx = e.clientX - sx, dy = e.clientY - sy;
-    el.style.transform = `translate(${dx}px,${dy}px) rotate(${Math.max(-5, Math.min(5, dx * 0.02))}deg) scale(.92)`;
-    deck.classList.toggle("over", inside(e, deck, 10));
-  });
-  const end = e => {
-    if (!on) return; on = false; el.classList.remove("dragging");
-    const back = inside(e, deck, 10); deck.classList.remove("over");
-    if (back) release(); else el.style.transform = "";
-  };
-  g.addEventListener("pointerup", end); g.addEventListener("pointercancel", end);
-}
-
-/* ---- dragging a card out of the fan ---- */
-let ghost = null;
-function makeGhost(card) {
-  const r = card.getBoundingClientRect(), w = card.offsetWidth, h = card.offsetHeight;
-  const cl = card.cloneNode(true); const bk = cl.querySelector(".back"); bk && bk.remove();
-  const g = document.createElement("div"); g.className = "dragghost"; g.innerHTML = cl.innerHTML;
-  g.style.setProperty("--cw", w + "px"); g.style.setProperty("--ch", h + "px");
-  g.dataset.w = w; g.dataset.h = h;
-  g.style.transition = "none"; g.style.rotate = (parseFloat(card.style.getPropertyValue("--a")) || 0) + "deg";
-  g.style.transform = `translate(${r.left + r.width / 2 - w / 2}px,${r.top + r.height / 2 - h / 2}px)`;
-  document.body.appendChild(g); void g.offsetWidth; g.style.transition = ""; g.style.rotate = "0deg";
-  return g;
-}
-const moveGhost = (g, x, y) => g.style.transform = `translate(${x - g.dataset.w / 2}px,${y - g.dataset.h / 2}px) scale(1.06)`;
-function flyToStage(g) {
-  const r = stage.getBoundingClientRect();
-  g.classList.add("fly"); g.style.transform = `translate(${r.left + r.width / 2 - g.dataset.w / 2}px,${r.top + r.height / 2 - g.dataset.h / 2}px) scale(.55)`;
-  setTimeout(() => g.remove(), 900);
-}
-
-let downX = 0, downY = 0, startShift = 0, pressing = false, moved = false, mode = null, press = null;
-deck.addEventListener("pointerdown", e => {
-  moved = false; mode = null; if (!fan) return;
-  pressing = true; downX = e.clientX; downY = e.clientY; startShift = shift; press = e.target.closest(".card");
-});
-deck.addEventListener("pointermove", e => {
-  if (!pressing) return; const dx = e.clientX - downX, dy = e.clientY - downY;
-  if (!mode && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) {
-    moved = true; try { deck.setPointerCapture(e.pointerId); } catch (_) {}
-    if (press && Math.abs(dy) > Math.abs(dx) * 0.8) { mode = "card"; ghost = makeGhost(press); press.style.opacity = ".25"; }
-    else { mode = "fan"; deck.classList.add("dragging"); }
-  }
-  if (mode === "fan") { shift = startShift - dx / (cfgNow.R * rad(cfgNow.step)); layout(); }
-  else if (mode === "card" && ghost) { moveGhost(ghost, e.clientX, e.clientY); stage.classList.toggle("over", inside(e, stage, 40)); }
-});
-const endDrag = e => {
-  if (mode === "card" && ghost) {
-    if (inside(e, stage, 40)) { flyToStage(ghost); select(press); }
-    else { ghost.style.opacity = "0"; const g = ghost; setTimeout(() => g.remove(), 600); layout(); }
-    ghost = null; stage.classList.remove("over");
-  }
-  pressing = false; mode = null; deck.classList.remove("dragging");
+/* ===== PAGE TIMELINE: scrub the site like a video ===== */
+const rail = $("#rail"), segs = $("#segs"), playhead = $("#playhead"), tc = $("#tc");
+const maxScroll = () => Math.max(1, document.documentElement.scrollHeight - innerHeight);
+function buildSegs() { segs.innerHTML = $$("main > section").map(s => `<i style="flex:${s.offsetHeight}"></i>`).join(""); }
+const onScroll = () => {
+  const p = Math.min(1, scrollY / maxScroll()), f = Math.round(p * 60 * 24), two = n => String(n).padStart(2, "0");
+  playhead.style.left = p * 100 + "%"; tc.textContent = `${two(Math.floor(f / 1440))}:${two(Math.floor(f / 24) % 60)}:${two(f % 24)}`;
+  rail.setAttribute("aria-valuenow", Math.round(p * 100));
 };
-deck.addEventListener("pointerup", endDrag); deck.addEventListener("pointercancel", endDrag);
-deck.addEventListener("click", e => {
-  if (moved) return;
-  const c = e.target.closest(".card");
-  if (!fan) { setFan(true); return; }
-  if (c) { flyToStage(makeGhost(c)); select(c); }
-});
-deck.addEventListener("keydown", e => { if (!fan) return; if (e.key === "ArrowRight") { shift += 1; layout(); } if (e.key === "ArrowLeft") { shift -= 1; layout(); } });
-deck.addEventListener("wheel", e => { if (!fan || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); shift += e.deltaX / 120; layout(); }, { passive: false });
+addEventListener("scroll", onScroll, { passive: true }); addEventListener("load", () => { buildSegs(); onScroll(); }); addEventListener("resize", buildSegs);
+new ResizeObserver(() => { buildSegs(); onScroll(); }).observe($("main"));
+const seek = x => { const r = rail.getBoundingClientRect(), y = Math.max(0, Math.min(1, (x - r.left) / r.width)) * maxScroll(); lenis ? lenis.scrollTo(y, { immediate: true, force: true }) : window.scrollTo({ top: y, behavior: "instant" }); };
+let scrubbing = false;
+rail.addEventListener("pointerdown", e => { scrubbing = true; rail.setPointerCapture(e.pointerId); seek(e.clientX); });
+rail.addEventListener("pointermove", e => scrubbing && seek(e.clientX));
+["pointerup", "pointercancel"].forEach(t => rail.addEventListener(t, () => scrubbing = false));
+rail.addEventListener("keydown", e => { const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (d) { e.preventDefault(); const y = scrollY + d * innerHeight * 0.4; lenis ? lenis.scrollTo(y) : window.scrollTo(0, y); } });
 
-/* ===== VIDEO MODAL ===== */
+/* ===== FILE EXPLORER ===== */
+const filesEl = $("#files"), treeEl = $("#tree"), pathEl = $("#path"), backBtn = $("#backBtn");
+const ROOT = "Things I've edited";
+const counts = {};
+const ITEMS = VIDEOS.map(([cat, id, v]) => {
+  counts[cat] = (counts[cat] || 0) + 1;
+  return { cat, id, v, name: `${LABELS[cat]} ${String(counts[cat]).padStart(2, "0")}` };
+});
+const inFolder = k => k === "all" ? ITEMS : ITEMS.filter(i => i.cat === k);
+const folderIcon = '<span class="folder" aria-hidden="true"><i></i></span>';
+let folder = null;
+
+treeEl.innerHTML = FILTERS.map(([k, t]) => `<button type="button" data-f="${k}">${folderIcon}<span>${t}</span></button>`).join("");
+
+function render() {
+  const title = folder ? FILTERS.find(f => f[0] === folder)[1] : ROOT;
+  $("#winTitle").textContent = title;
+  pathEl.innerHTML = `<button type="button" data-home>${ROOT}</button>` + (folder ? `<b>›</b><span>${title}</span>` : "");
+  backBtn.disabled = !folder;
+  $$("button", treeEl).forEach(b => b.classList.toggle("active", b.dataset.f === folder));
+  if (!folder) {
+    filesEl.className = "files folders";
+    filesEl.innerHTML = FILTERS.map(([k, t]) => `<button type="button" class="item dir" data-f="${k}">${folderIcon}<span class="name">${t}</span><small>${inFolder(k).length}</small></button>`).join("");
+  } else {
+    filesEl.className = "files videos";
+    filesEl.innerHTML = inFolder(folder).map((v, i) => `<button type="button" class="item vid" data-id="${v.id}" data-v="${v.v}" aria-label="Play ${v.name}" style="--i:${i}">
+      <span class="thumb"><img src="https://img.youtube.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" draggable="false"><i>▶</i><u></u></span><span class="name">${v.name}</span></button>`).join("");
+  }
+  $("#count").textContent = filesEl.children.length;
+  filesEl.scrollTop = 0;
+}
+const openFolder = k => { folder = k; flash(); clack(700); render(); const first = $(".item", filesEl); first && first.focus({ preventScroll: true }); };
+filesEl.addEventListener("click", e => {
+  const b = e.target.closest(".item"); if (!b) return;
+  b.classList.contains("dir") ? openFolder(b.dataset.f) : openVideo(b);
+});
+// move across a thumbnail to skim through the video's frames
+filesEl.addEventListener("pointermove", e => {
+  const t = e.target.closest(".thumb"); if (!t) return;
+  const r = t.getBoundingClientRect(), p = Math.max(0, Math.min(0.999, (e.clientX - r.left) / r.width)), img = $("img", t), id = t.closest(".vid").dataset.id;
+  const src = `https://img.youtube.com/vi/${id}/${1 + Math.floor(p * 3)}.jpg`;
+  if (img.getAttribute("src") !== src) img.src = src;
+  $("u", t).style.width = p * 100 + "%";
+});
+filesEl.addEventListener("pointerout", e => {
+  const t = e.target.closest(".thumb"); if (!t || t.contains(e.relatedTarget)) return;
+  $("img", t).src = `https://img.youtube.com/vi/${t.closest(".vid").dataset.id}/hqdefault.jpg`; $("u", t).style.width = 0;
+});
+treeEl.addEventListener("click", e => { const b = e.target.closest("button"); if (b) openFolder(b.dataset.f); });
+pathEl.addEventListener("click", e => { if (e.target.closest("[data-home]")) { folder = null; render(); } });
+backBtn.addEventListener("click", () => { folder = null; render(); });
+render();
+
+/* ===== VIDEO WINDOW ===== */
 const modal = $("#modal"), box = $("#modalBox"), player = $("#player");
-let lastCard;
-const openVideo = card => {
-  lastCard = card;
-  const id = card.dataset.id;
-  box.classList.toggle("v", card.dataset.v === "1");
+let lastItem, clearTimer;
+function openVideo(el) {
+  lastItem = el; clearTimeout(clearTimer);
+  const id = el.dataset.id;
+  box.classList.toggle("v", el.dataset.v === "1");
+  $("#vidName").textContent = el.getAttribute("aria-label").replace("Play ", "");
   player.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Video player"></iframe>`;
   $("#ytLink").href = `https://www.youtube.com/watch?v=${id}`;
   modal.classList.add("open"); modal.setAttribute("aria-hidden", "false");
   lenis && lenis.stop(); $("#close").focus();
-};
+}
 const closeVideo = () => {
   modal.classList.remove("open"); modal.setAttribute("aria-hidden", "true");
-  setTimeout(() => player.innerHTML = "", 400);
-  lenis && lenis.start(); lastCard && lastCard.focus({ preventScroll: true });
+  clearTimer = setTimeout(() => player.innerHTML = "", 300);
+  lenis && lenis.start(); lastItem && lastItem.focus({ preventScroll: true });
 };
 $("#close").addEventListener("click", closeVideo);
 modal.addEventListener("click", e => { if (e.target === modal) closeVideo(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && modal.classList.contains("open")) closeVideo(); });
 
-/* ===== 3D TILT + SHINE (mouse, pen and touch) ===== */
-const tiltTargets = () => $$("[data-tilt], .card");
-const tilt = (el, e, max) => {
-  const r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-  el.style.setProperty("--ry", ((x - 0.5) * max * 2).toFixed(2) + "deg");
-  el.style.setProperty("--rx", ((0.5 - y) * max * 2).toFixed(2) + "deg");
-  el.style.setProperty("--mx", (x * 100) + "%"); el.style.setProperty("--my", (y * 100) + "%");
-};
-const reset = el => { el.style.setProperty("--rx", "0deg"); el.style.setProperty("--ry", "0deg"); };
-if (!calm) document.addEventListener("pointermove", e => {
-  const el = e.target.closest && e.target.closest("[data-tilt], .card");
-  if (el) tilt(el, e, el.classList.contains("card") ? 9 : 7);
-});
-document.addEventListener("pointerout", e => { const el = e.target.closest && e.target.closest("[data-tilt], .card"); if (el && !el.contains(e.relatedTarget)) reset(el); });
-document.addEventListener("pointerup", e => { if (e.pointerType === "touch") tiltTargets().forEach(reset); });
+/* ===== HANGING ID: rope + ragdoll physics (verlet) ===== */
+(() => {
+  const hero = $("#home"), spot = $("#idSpot"), card = $("#idCard"), svg = $("#lace"), tapHint = $("#tapHint");
+  const SEG = 9, STEP = 1 / 120, GRAV = 2200, DAMP = 0.994;
+  let pts = [], links = [], ropes = [], corners, clip, anchors, W, H, DROP, ropeLen;
+  let stretch = 1, vel = 0, peak = 1, palette = 0;
+  let grab = null, acc = 0, last = 0, visible = true;
+  const P = (x, y, m, fixed) => { const p = { x, y, px: x, py: y, w: fixed ? 0 : 1 / m }; pts.push(p); return p; };
+  const L = (a, b) => links.push({ a, b, d: Math.hypot(a.x - b.x, a.y - b.y) });
 
-/* ===== CUSTOM CURSOR + MAGNETIC BUTTONS ===== */
-if (fine) {
-  const cur = $("#cursor"); let cx = 0, cy = 0, tx = 0, ty = 0;
-  addEventListener("pointermove", e => { tx = e.clientX; ty = e.clientY; });
-  (function loop() { cx += (tx - cx) * 0.22; cy += (ty - cy) * 0.22; cur.style.transform = `translate(${cx}px,${cy}px)`; requestAnimationFrame(loop); })();
-  document.addEventListener("pointerover", e => cur.classList.toggle("big", !!e.target.closest(".card")));
-  $$(".mag").forEach(m => {
-    m.addEventListener("pointermove", e => { const r = m.getBoundingClientRect(); m.style.transform = `translate(${(e.clientX - r.left - r.width / 2) * 0.3}px,${(e.clientY - r.top - r.height / 2) * 0.4}px)`; });
-    m.addEventListener("pointerleave", () => m.style.transform = "");
-  });
-  // ambient orbs lean toward the pointer
-  addEventListener("pointermove", e => {
-    const dx = e.clientX / innerWidth - 0.5, dy = e.clientY / innerHeight - 0.5;
-    $(".hero-copy").style.setProperty("--dx", dx); title.style.transform = `translate(${dx * -14}px,${dy * -10}px)`;
-  });
-}
-
-const hero = $(".hero");
-
-/* ===== TWINKLING STARS ===== */
-if (!calm) for (let i = 0; i < 34; i++) {
-  const s = document.createElement("i"), z = 1 + Math.random() * 2.5;
-  s.className = "tw"; s.style.cssText = `left:${Math.random() * 100}%;top:${Math.random() * 100}%;width:${z}px;height:${z}px;animation-delay:${-Math.random() * 4}s;animation-duration:${3 + Math.random() * 4}s`;
-  hero.prepend(s);
-}
-
-/* ===== PORTRAIT: slow shatter, Formal <-> Shades ===== */
-const frame = $("#frame"), pics = [$("#pFormal"), $("#pShades")], tapHint = $("#tapHint");
-let cur = 0, busy = false, shadesOk = true;
-pics[1].addEventListener("error", () => { shadesOk = false; tapHint.remove(); });
-const fit = () => { if (pics[0].naturalWidth) frame.style.aspectRatio = pics[0].naturalWidth + " / " + pics[0].naturalHeight; };
-pics[0].addEventListener("load", fit); if (pics[0].complete) fit();
-
-function shatter(ev) {
-  if (busy || !shadesOk) return; busy = true; tapHint.classList.add("gone");
-  const from = pics[cur], to = pics[1 - cur];
-  if (calm) { from.style.opacity = 0; to.style.opacity = 1; cur = 1 - cur; busy = false; return; }
-  const r = frame.getBoundingClientRect(), key = ev && ev.type === "keydown" || !ev || ev.clientX == null;
-  const px = key ? 0.5 : (ev.clientX - r.left) / r.width, py = key ? 0.4 : (ev.clientY - r.top) / r.height;
-  const layer = document.createElement("div"); layer.className = "shards";
-  const C = 6, R = 8, anims = [], tris = ["polygon(0 0,100% 0,0 100%)", "polygon(100% 0,100% 100%,0 100%)"];
-  for (let y = 0; y < R; y++) for (let x = 0; x < C; x++) for (let t = 0; t < 2; t++) {
-    const s = document.createElement("i");
-    s.style.cssText = `left:${x / C * 100}%;top:${y / R * 100}%;width:${100 / C + 0.4}%;height:${100 / R + 0.4}%;background-image:url("${from.currentSrc || from.src}");background-size:${C * 100}% ${R * 100}%;background-position:${x / (C - 1) * 100}% ${y / (R - 1) * 100}%;clip-path:${tris[t]}`;
-    layer.appendChild(s);
-    const cx = (x + 0.5 + (t ? 0.2 : -0.2)) / C, cy = (y + 0.5) / R, d = Math.hypot(cx - px, cy - py), rnd = () => Math.random() - 0.5;
-    const dx = (cx - px) * 70 + rnd() * 24, dy = (cy - py) * 50 + 34 + rnd() * 20, rot = rnd() * 36;
-    anims.push(s.animate([
-      { opacity: 1, transform: "translate(0,0) rotate(0deg)" },
-      { opacity: 1, transform: `translate(${rnd() * 2.5}px,${rnd() * 2.5}px) rotate(${rnd() * 1.2}deg)`, offset: 0.22 },
-      { opacity: 0, transform: `translate(${dx}px,${dy}px) rotate(${rot}deg) scale(.9)` }
-    ], { duration: 2800, delay: d * 1300 + Math.random() * 300, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" }));
+  function build() {
+    pts = []; links = []; ropes = []; grab = null; stretch = 1; vel = 0;
+    const hr = hero.getBoundingClientRect(), sr = spot.getBoundingClientRect();
+    const ax = sr.left - hr.left + sr.width / 2, top = sr.top - hr.top;
+    const small = innerWidth <= 900;
+    W = small ? Math.min(230, innerWidth * 0.62) : Math.max(230, Math.min(290, sr.width * 0.8, (innerHeight - 250) / 1.5));
+    H = W * 1.5;
+    const clipY = small ? 175 : Math.max(165, Math.min(230, innerHeight - H - 90));
+    spot.style.height = (small ? clipY + H + 30 - top : Math.max(520, clipY + H)) + "px";
+    card.style.width = W + "px"; card.style.height = H + "px"; card.style.fontSize = (W / 18) + "px";
+    DROP = 26;
+    const ay = -30, spread = small ? 62 : 85;
+    anchors = [ax - spread, ax + spread].map(x => P(x, ay, 1, true));
+    // start slightly off to the side so it swings in
+    const off = calm ? 0 : 90;
+    clip = P(ax + off, clipY - 20, 1.5);
+    anchors.forEach(a => {
+      const chain = [a];
+      for (let i = 1; i < SEG; i++) chain.push(P(a.x + (clip.x - a.x) * i / SEG, a.y + (clip.y - a.y) * i / SEG, 0.5));
+      chain.push(clip);
+      const len = Math.hypot(ax - a.x, clipY - ay) / SEG;
+      for (let i = 0; i < SEG; i++) links.push({ a: chain[i], b: chain[i + 1], d: len, elastic: true });
+      ropeLen = len * SEG; ropes.push(chain);
+    });
+    const y = clip.y + DROP;
+    corners = [P(clip.x - W / 2, y, 2), P(clip.x + W / 2, y, 2), P(clip.x - W / 2, y + H, 1.6), P(clip.x + W / 2, y + H, 1.6)];
+    const [a, b, c, d] = corners;
+    L(a, b); L(c, d); L(a, c); L(b, d); L(a, d); L(b, c); L(clip, a); L(clip, b); L(clip, c); L(clip, d);
+    svg.style.setProperty("--sw", (small ? 15 : 19) + "px");
+    draw();
   }
-  frame.appendChild(layer); from.style.opacity = 0;
-  anims.push(to.animate([
-    { opacity: 0, filter: "blur(10px)", transform: "scale(1.05)" },
-    { opacity: 1, filter: "blur(0)", transform: "scale(1)" }
-  ], { duration: 3000, delay: 600, easing: "cubic-bezier(.4,0,.2,1)", fill: "both" }));
-  Promise.all(anims.map(a => a.finished.catch(() => {}))).then(() => {
-    to.style.opacity = 1; to.getAnimations().forEach(a => a.cancel()); layer.remove(); cur = 1 - cur; busy = false;
+
+  const mix = (u, v) => [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v];
+
+  function step() {
+    if (grab) {
+      const want = Math.max(1, Math.min(2.2, (Math.hypot(grab.x - (anchors[0].x + anchors[1].x) / 2, grab.y - anchors[0].y) - grab.reach) / ropeLen));
+      stretch += (want - stretch) * 0.25; vel = 0; peak = Math.max(peak, stretch);
+    } else {
+      vel += ((1 - stretch) * 110 - vel * 9) * STEP; stretch = Math.max(0.85, stretch + vel * STEP);
+    }
+    pts.forEach(p => {
+      if (!p.w) return;
+      const vx = (p.x - p.px) * DAMP, vy = (p.y - p.py) * DAMP;
+      p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + GRAV * STEP * STEP;
+    });
+    for (let k = 0; k < 24; k++) {
+      if (grab) {
+        const k4 = grab.k, gx = corners.reduce((s, p, i) => s + p.x * k4[i], 0), gy = corners.reduce((s, p, i) => s + p.y * k4[i], 0);
+        const n = k4.reduce((s, v) => s + v * v, 0);
+        corners.forEach((p, i) => { p.x += (grab.x - gx) * k4[i] / n * 0.35; p.y += (grab.y - gy) * k4[i] / n * 0.35; });
+      }
+      links.forEach(({ a, b, d: rest, elastic }) => {
+        const d = elastic ? rest * stretch : rest;
+        const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1, sum = a.w + b.w;
+        if (!sum) return;
+        const f = (len - d) / len / sum;
+        a.x += dx * f * a.w; a.y += dy * f * a.w; b.x -= dx * f * b.w; b.y -= dy * f * b.w;
+      });
+    }
+    // soften the snap-back and keep the card inside the hero
+    pts.forEach(p => { const dy = p.y - p.py; if (!grab && dy < -9) p.py = p.y + 9; if (p.w && p.y < -40) { p.y = -40; p.py = p.y; } });
+    const maxX = hero.clientWidth, maxY = hero.clientHeight;
+    corners.forEach(p => {
+      if (p.x < 0) { p.x = 0; p.px = p.x + (p.px - p.x) * 0.4; }
+      if (p.x > maxX) { p.x = maxX; p.px = p.x + (p.px - p.x) * 0.4; }
+      if (p.y > maxY) { p.y = maxY; p.py = p.y; p.px += (p.x - p.px) * 0.2; }
+    });
+  }
+
+  function draw() {
+    const [a, b, c, d] = corners;
+    const cx = (a.x + b.x + c.x + d.x) / 4, cy = (a.y + b.y + c.y + d.y) / 4;
+    const ang = Math.atan2(b.y - a.y + d.y - c.y, b.x - a.x + d.x - c.x);
+    card.style.transform = `translate(${cx - W / 2}px,${cy - H / 2}px) rotate(${ang}rad)`;
+    svg.style.setProperty("--thin", Math.max(0.65, 1 / Math.sqrt(Math.max(1, stretch))).toFixed(3));
+    ropes.forEach((chain, n) => {
+      let s = `M${chain[0].x.toFixed(1)} ${chain[0].y.toFixed(1)}`;
+      for (let i = 1; i < chain.length - 1; i++) s += ` Q${chain[i].x.toFixed(1)} ${chain[i].y.toFixed(1)} ${((chain[i].x + chain[i + 1].x) / 2).toFixed(1)} ${((chain[i].y + chain[i + 1].y) / 2).toFixed(1)}`;
+      s += ` L${clip.x.toFixed(1)} ${clip.y.toFixed(1)}`;
+      $(n ? "#strapR" : "#strapL").setAttribute("d", s); $(n ? "#edgeR" : "#edgeL").setAttribute("d", s);
+    });
+  }
+
+  function frame(t) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    if (!visible && !grab) return;
+    acc += dt; while (acc >= STEP) { step(); acc -= STEP; }
+    draw();
+  }
+
+  const local = e => { const r = hero.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  // limit the pull so the lace can only stretch a little
+  const leash = (x, y) => {
+    const ax = (anchors[0].x + anchors[1].x) / 2, ay = anchors[0].y;
+    const max = ropeLen * 2.2 + grab.reach, dx = x - ax, dy = y - ay, l = Math.hypot(dx, dy);
+    if (l > max) { x = ax + dx / l * max; y = ay + dy / l * max; }
+    grab.x = x; grab.y = y;
+  };
+  const poke = (dir) => corners.forEach((p, i) => { p.px -= dir * (i > 1 ? 9 : 4); p.py += i > 1 ? 2 : 0; });
+  // a hard pull "switches the reel": the whole site changes its retro colors
+  const REELS = [["#1d6f6a", "#d9541e", "#eda921"], ["#2f4b8f", "#c8362f", "#f0b43c"], ["#5b6b2a", "#a8432a", "#e3a13b"], ["#6d2f57", "#d4622b", "#e9b949"]];
+  function yank() {
+    palette = (palette + 1) % REELS.length;
+    ["--teal", "--orange", "--mustard"].forEach((k, i) => document.documentElement.style.setProperty(k, REELS[palette][i]));
+    flash(); clack(1200, 0.12); setTimeout(() => clack(600, 0.1), 110);
+  }
+  let sx, sy, st;
+  card.addEventListener("pointerdown", e => {
+    if (e.button > 0) return;
+    e.preventDefault();
+    const m = local(e), [a, b, c] = corners;
+    const proj = (q) => ((m.x - a.x) * (q.x - a.x) + (m.y - a.y) * (q.y - a.y)) / ((q.x - a.x) ** 2 + (q.y - a.y) ** 2);
+    const u = Math.max(0, Math.min(1, proj(b))), v = Math.max(0, Math.min(1, proj(c)));
+    grab = { k: mix(u, v), x: m.x, y: m.y, reach: Math.hypot((u - 0.5) * W, v * H + DROP) };
+    sx = e.clientX; sy = e.clientY; st = performance.now();
+    card.setPointerCapture(e.pointerId); card.classList.add("held"); tapHint.classList.add("gone");
   });
-}
-frame.addEventListener("click", shatter);
-frame.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); shatter(e); } });
+  card.addEventListener("pointermove", e => { if (grab) { const m = local(e); leash(m.x, m.y); } });
+  const drop = e => {
+    if (!grab) return;
+    const tapped = e.type === "pointerup" && Math.hypot(e.clientX - sx, e.clientY - sy) < 6 && performance.now() - st < 350;
+    const side = grab.k[0] + grab.k[2] > 0.5 ? 1 : -1;
+    grab = null; card.classList.remove("held");
+    if (tapped) { poke(side); clack(500, 0.05); }
+    else if (peak > 1.3) yank();
+    peak = 1;
+  };
+  card.addEventListener("pointerup", drop); card.addEventListener("pointercancel", drop); card.addEventListener("lostpointercapture", drop);
+  let flip = 1;
+  card.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tapHint.classList.add("gone"); poke(flip = -flip); } });
+
+  if ("IntersectionObserver" in window) new IntersectionObserver(es => visible = es[0].isIntersecting).observe(hero);
+  let lastW = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== lastW) { lastW = innerWidth; build(); } });
+  build();
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(build);
+  requestAnimationFrame(frame);
+})();
+
+/* ===== EDIT BAY: color grade ===== */
+const GRADES = [
+  ["Teal & Orange", "contrast(1.15) saturate(1.35)", "linear-gradient(160deg,#ff8a2a,#007c80)"],
+  ["VHS", "saturate(1.6) contrast(.9) blur(.6px) hue-rotate(-12deg)", "repeating-linear-gradient(0deg,rgba(0,0,0,.55) 0 1px,transparent 1px 4px)"],
+  ["Noir", "grayscale(1) contrast(1.5) brightness(.95)", "none"],
+  ["Sunset", "sepia(.55) saturate(1.7) hue-rotate(-18deg)", "linear-gradient(180deg,#ffb23e,#b0235f)"]
+];
+const after = $("#after"), presets = $("#presets");
+const setGrade = i => {
+  const [, f, o] = GRADES[i];
+  $("img", after).style.filter = f; after.style.setProperty("--over", o);
+  $$("button", presets).forEach((b, k) => b.classList.toggle("active", k === i));
+};
+presets.innerHTML = GRADES.map(g => `<button type="button">${g[0]}</button>`).join("");
+presets.addEventListener("click", e => { const i = $$("button", presets).indexOf(e.target); if (i >= 0) { setGrade(i); clack(800, 0.04); } });
+$("#wipe").addEventListener("input", e => $("#grade").style.setProperty("--w", e.target.value + "%"));
+setGrade(0);
+
+/* ===== EDIT BAY: timeline puzzle ===== */
+const STEPS = ["Understand", "Plan", "Edit", "Refine"];
+const track = $("#track"), monitor = $("#monitor"), monBig = $("#monBig"), monText = $("#monText"), renderBar = $("#renderBar");
+let order = [2, 0, 3, 1], picked = null, playing = false, drag = null, skipClick = false;
+const HINTS = [
+  "Clip 1: you can't start until you learn the project's purpose and audience.",
+  "Clip 2: go through the footage and set the structure before editing.",
+  "Clip 3: now the cuts, captions, sound effects and transitions happen.",
+  "Clip 4: last comes reviewing, revisions and the final clean-up."
+];
+const puzzleHint = $("#puzzleHint"), START_HINT = puzzleHint.textContent;
+// each press explains the first clip that is still wrong, and highlights where it is and where it goes
+$("#hintBtn").addEventListener("click", () => {
+  if (playing) return;
+  const slot = order.findIndex((s, i) => s !== i);
+  picked = null; drawTrack(); clack(850, 0.04);
+  if (slot < 0) { puzzleHint.textContent = "Your order is correct. Hit Play my cut!"; return; }
+  puzzleHint.textContent = "Hint: " + HINTS[slot] + " Swap the two glowing clips.";
+  const clips = $$(".clipx", track);
+  [clips[slot], clips[order.indexOf(slot)]].forEach(el => el.classList.add("glow"));
+});
+const drawTrack = () => track.innerHTML = order.map((s, i) => `<button type="button" class="clipx c${s}${picked === i ? " picked" : ""}" data-i="${i}">${STEPS[s]}</button>`).join("");
+const swap = (a, b) => { [order[a], order[b]] = [order[b], order[a]]; picked = null; clack(650, 0.05); drawTrack(); };
+track.addEventListener("pointerdown", e => { const b = e.target.closest(".clipx"); if (!b || playing) return; drag = { b, i: +b.dataset.i, x: e.clientX, y: e.clientY, moved: false }; b.setPointerCapture(e.pointerId); skipClick = false; });
+track.addEventListener("pointermove", e => {
+  if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 8) drag.moved = true;
+  if (drag.moved) { drag.b.style.transform = `translate(${dx}px,${dy}px) rotate(3deg)`; drag.b.style.zIndex = 5; }
+});
+const dropClip = e => {
+  if (!drag) return; const d = drag; drag = null; if (!d.moved) return;
+  skipClick = true;
+  const t = $$(".clipx", track).find(c => { if (c === d.b) return false; const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+  t && e.type === "pointerup" ? swap(d.i, +t.dataset.i) : drawTrack();
+};
+track.addEventListener("pointerup", dropClip); track.addEventListener("pointercancel", dropClip);
+track.addEventListener("click", e => {
+  const b = e.target.closest(".clipx"); if (!b || playing) return;
+  if (skipClick) { skipClick = false; return; }
+  const i = +b.dataset.i;
+  if (picked === null || picked === i) { picked = picked === i ? null : i; drawTrack(); } else swap(picked, i);
+});
+const wait = ms => new Promise(r => setTimeout(r, ms));
+$("#playCut").addEventListener("click", async () => {
+  if (playing) return; playing = true; picked = null; drawTrack(); monitor.classList.remove("win-state");
+  for (let i = 0; i < 4; i++) {
+    $$(".clipx", track).forEach((c, k) => c.classList.toggle("on", k === i));
+    monBig.textContent = "0" + (i + 1); monText.textContent = STEPS[order[i]]; flash(); clack(500 + i * 150);
+    renderBar.style.width = (i + 1) * 25 + "%"; await wait(750);
+  }
+  const good = order.every((s, i) => s === i);
+  monBig.textContent = good ? "★" : "✕"; monText.textContent = good ? "Final cut! That's my process." : "Not quite. Reorder the clips and play it again.";
+  monitor.classList.toggle("win-state", good);
+  const right = order.filter((s, i) => s === i).length;
+  puzzleHint.textContent = good ? "All 4 clips are in the right place." : `${right} of 4 clips are in the right place (marked ✓). Press Hint if you're stuck.`;
+  $$(".clipx", track).forEach((el, i) => el.classList.toggle("ok", order[i] === i)); $$(".clipx", track).forEach(c => c.classList.remove("on")); playing = false;
+});
+$("#shuffle").addEventListener("click", () => {
+  if (playing) return;
+  do order.sort(() => Math.random() - 0.5); while (order.every((s, i) => s === i));
+  picked = null; puzzleHint.textContent = START_HINT; renderBar.style.width = 0; monitor.classList.remove("win-state"); monBig.textContent = "▶"; monText.textContent = "Drag the clips into order, or tap two to swap them."; drawTrack(); clack(400);
+});
+drawTrack();
 
 /* ===== SECTION REVEAL ===== */
 if (!calm && "IntersectionObserver" in window) {
-  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.animate([{ opacity: 0, transform: "translateY(40px)" }, { opacity: 1, transform: "none" }], { duration: 800, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" }); io.unobserve(en.target); } }), { threshold: 0.12 });
-  $$(".head, .step, .svc details, .contact > *").forEach((el, i) => { el.style.animationDelay = i * 60 + "ms"; io.observe(el); });
+  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) { en.target.animate([{ opacity: 0, transform: "translateY(32px)" }, { opacity: 1, transform: "none" }], { duration: 600, easing: "cubic-bezier(.2,.7,.2,1)", fill: "backwards" }); io.unobserve(en.target); } }), { threshold: 0.08 });
+  $$(".head, .lab > .win, .explorer, .client, .step, .svc details, .contact > *").forEach(el => io.observe(el));
 }
 
 
