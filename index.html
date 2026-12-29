@@ -153,12 +153,13 @@
   </main>
   <footer><div class="wrap"><span>© <span id="year">2026</span> Geisbert Sabater</span><a href="#home">Back to top <svg aria-hidden="true"><use href="#arrow"/></svg></a></div></footer>
 
-  <dialog id="viewer" aria-labelledby="project-title">
+  <dialog id="viewer" aria-labelledby="project-title" aria-describedby="project-note">
     <div class="viewer-body">
       <div class="viewer-head">
         <h3 id="project-title" aria-live="polite"></h3>
         <button class="icon-button" id="dismiss" aria-label="Close video" autofocus><svg aria-hidden="true"><use href="#close"/></svg></button>
       </div>
+      <p id="project-note" hidden></p>
       <div id="player"></div>
       <div class="viewer-controls">
         <a id="external" target="_blank" rel="noopener noreferrer">Watch on YouTube <svg aria-hidden="true"><use href="#diagonal"/></svg></a>

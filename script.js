@@ -10,37 +10,54 @@ const categories = {
   all: 'All projects'
 };
 
-// A focus percentage puts the subject of each vertical clip inside a wide preview.
-// Omit it for landscape edits. YouTube embeds play at the original aspect ratio.
+// Each video has a dedicated portfolio cover. The IDs identify the source videos.
+const ae = 'After Effects';
+const cc = 'CapCut';
+const both = 'After Effects + CapCut';
+const graded = 'CapCut · Color grading in After Effects';
+
 const work = [
-  { id: '8qaBkXwh0Cg', title: 'Creator spotlight', type: 'ads', duration: '0:32', focus: 26 },
-  { id: 'DUXBuiUKBDU', title: 'Period drama', type: 'trailers', duration: '3:09', scope: 1.35 },
-  { id: '7UiEC_bpNYg', title: 'Pop SNAX · Candy challenge', type: 'clips', duration: '1:25', focus: 48 },
-  { id: '3qdmqJNOscI', title: 'Podcast cutdown', type: 'short', duration: '0:25', focus: 43 },
-  { id: '3ow5iQHfTRI', title: 'Megaphone collage', type: 'motion', duration: '0:20', focus: 22 },
-  { id: '_kyib2AWqzY', title: 'Formal night', type: 'events', duration: '4:10' },
-  { id: 'i6MIycHae5A', title: 'Father and son', type: 'short', duration: '1:26', focus: 27 },
-  { id: 'czvI6Q1nj2g', title: 'Selling a service', type: 'short', duration: '0:57', focus: 24 },
-  { id: '2A-RAq0ovSY', title: 'Snack product demo', type: 'ads', duration: '2:32', focus: 24 },
-  { id: 'Li0AigCqzEc', title: 'Selfie-style ad', type: 'ads', duration: '0:42', focus: 39 },
-  { id: 'xK_KV5KoKYA', title: 'Crime thriller', type: 'trailers', duration: '2:21', scope: 1.38 },
-  { id: '7TqxUz9m1HQ', title: 'Forest encounter', type: 'trailers', duration: '2:40', scope: 1.35 },
-  { id: 'ZD3i6zNCWho', title: 'In the woods', type: 'trailers', duration: '2:04', scope: 1.35 },
-  { id: '44OcCrYhaMc', title: 'Class registration walkthrough', type: 'motion', duration: '2:01' },
-  { id: 'ulqSxU-N9Co', title: 'My Bag · Kinetic type', type: 'motion', duration: '0:13', focus: 20 },
-  { id: 'JJ8F1lPEFNs', title: 'Music player animation', type: 'motion', duration: '0:09', focus: 25 },
-  { id: 'l0bhl2TR6fA', title: 'Campus highlights', type: 'events', duration: '1:14', scope: 1.35 },
-  { id: '6xY6wLcHJAY', title: 'Event cutout montage', type: 'events', duration: '4:07' },
-  { id: 'RUXomVTvOTs', title: 'On the field', type: 'school', duration: '3:31' },
-  { id: 'uIh0LqdmWRY', title: 'The book', type: 'school', duration: '4:45', scope: 1.12 },
-  { id: '4FLPAvRO24k', title: 'Computer lab', type: 'school', duration: '3:20', scope: 1.35 },
-  { id: 'Ia30xeDbNsc', title: 'Campus walk', type: 'school', duration: '1:00' },
-  { id: '4VgJthIrI8c', title: 'Youth call to action', type: 'school', duration: '9:19' },
-  { id: 'FD8XpXZvA-w', title: 'Pop SNAX · Tasting challenge', type: 'clips', duration: '1:05', focus: 44, restricted: true },
-  { id: '-92T3YO7M1Y', title: 'Pop SNAX · Live reaction', type: 'clips', duration: '1:40', focus: 44, restricted: true }
+  { id: '1GDIPXfhChI', title: 'Meet Geis Sabater', type: 'short', duration: '0:42', vertical: true, featured: true },
+  { id: 'g_DhFWBLQCQ', title: 'Ngipzo Dental EMR · 3D Teaser', type: 'motion', duration: '0:19', tools: ae, vertical: true, featured: true },
+  { id: '2A-RAq0ovSY', title: 'Pop SNAX Around the World', type: 'ads', duration: '2:32', tools: both, vertical: true, featured: true },
+  { id: 'DUXBuiUKBDU', title: 'The Philippines Under Occupation', type: 'trailers', duration: '3:09', tools: graded, featured: true,
+    note: 'A WWII drama about the invasion of the Philippines and the abuse of Filipino women by occupying soldiers.' },
+  { id: 'czvI6Q1nj2g', title: 'High-Ticket Sales Explained', type: 'short', duration: '0:57', tools: ae, vertical: true, featured: true,
+    note: 'A motion graphics explainer about the sales skills behind a $10K to $25K monthly income goal.' },
+  { id: '6xY6wLcHJAY', title: 'PCU Battle of the Bands', type: 'events', duration: '4:07', tools: both, featured: true },
+
+  { id: 'jMH3wjTCQt4', title: 'Ngipzo Dental EMR · Full Showcase', type: 'motion', duration: '2:55', tools: ae },
+  { id: 'ulqSxU-N9Co', title: 'My Bag · Kinetic Lyric Typography', type: 'motion', duration: '0:13', tools: ae, vertical: true },
+  { id: '3ow5iQHfTRI', title: 'Climate Crisis · Time to Act', type: 'motion', duration: '0:20', tools: ae, vertical: true },
+  { id: 'JJ8F1lPEFNs', title: 'Spotify Player Animation', type: 'motion', duration: '0:09', tools: ae, vertical: true },
+
+  { id: 'i6MIycHae5A', title: 'What Does This Job Actually Do?', type: 'short', duration: '1:26', tools: ae, vertical: true },
+  { id: '3qdmqJNOscI', title: 'Rethinking Traditional Education', type: 'short', duration: '0:25', tools: ae, vertical: true,
+    note: 'A podcast clip about traditional education.' },
+  { id: '8qaBkXwh0Cg', title: '3 Crypto Websites You Shouldn’t Know About', type: 'ads', duration: '0:32', tools: ae, vertical: true },
+  { id: 'Li0AigCqzEc', title: 'A Founder’s Milestones', type: 'ads', duration: '0:42', tools: both, vertical: true },
+
+  { id: 'xK_KV5KoKYA', title: 'The Long Walk · Trailer Parody', type: 'trailers', duration: '2:21', tools: both },
+  { id: '7TqxUz9m1HQ', title: 'Big Brother Is Watching · Parody', type: 'trailers', duration: '2:40', tools: cc },
+  { id: 'ZD3i6zNCWho', title: 'A Sibling’s Murder', type: 'trailers', duration: '2:04', tools: graded,
+    note: 'A thriller about a killer who murders their own sibling.' },
+
+  { id: 'l0bhl2TR6fA', title: 'PCU Founding Anniversary', type: 'events', duration: '1:14', tools: cc },
+  { id: '_kyib2AWqzY', title: 'Hiraya at PCU', type: 'events', duration: '4:10', tools: cc },
+
+  { id: 'RUXomVTvOTs', title: 'PATHFit Dance Music Video', type: 'school', duration: '3:31', tools: cc },
+  { id: 'uIh0LqdmWRY', title: 'Love Song Parody · Music Video', type: 'school', duration: '4:45', tools: cc },
+  { id: '4FLPAvRO24k', title: 'Why Choose ICT? · Course Promo', type: 'school', duration: '3:20', tools: both },
+  { id: 'Ia30xeDbNsc', title: 'Why Study Vet Med at CvSU?', type: 'school', duration: '1:00', tools: cc },
+  { id: '4VgJthIrI8c', title: 'The West Philippine Sea Explained', type: 'school', duration: '9:19', tools: ae,
+    note: 'A motion graphics explainer about the West Philippine Sea.' },
+
+  { id: 'FD8XpXZvA-w', title: 'Joe Bart Tries Pop SNAX · 02', type: 'clips', duration: '1:05', tools: cc, vertical: true, restricted: true },
+  { id: '7UiEC_bpNYg', title: 'Joe Bart Tries Pop SNAX · 03', type: 'clips', duration: '1:25', tools: cc, vertical: true },
+  { id: '-92T3YO7M1Y', title: 'Joe Bart Tries Pop SNAX · 04', type: 'clips', duration: '1:40', tools: cc, vertical: true, restricted: true }
 ];
 
-const featured = work.slice(0, 6);
+const featured = work.filter(item => item.featured);
 const byId = id => document.getElementById(id);
 const youtube = item => 'https://www.youtube.com/watch?v=' + item.id;
 const icon = name => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>';
@@ -85,20 +102,15 @@ function card(item, list) {
   link.href = youtube(item);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
-  if (item.focus !== undefined) {
-    link.classList.add('vertical');
-    link.style.setProperty('--focus', item.focus + '%');
-  }
-  if (item.scope) link.style.setProperty('--zoom', item.scope);
   link.innerHTML = `
     <div class="preview">
-      <img src="assets/thumbs/${item.id}.jpg" width="1280" height="720" alt="" loading="lazy">
+      <img src="assets/thumbs/${item.id}.webp" width="1280" height="720" alt="" loading="lazy" decoding="async">
       <span class="play">${icon(item.restricted ? 'diagonal' : 'play')}</span>
       <span class="runtime">${item.duration}</span>
     </div>
     <div class="caption">
       <h3>${item.title}</h3>
-      <p>${categories[item.type]}${item.restricted ? ' · 18+ on YouTube' : ''}</p>
+      <p>${categories[item.type]}${item.tools ? ' · ' + item.tools : ''}${item.restricted ? ' · 18+ on YouTube' : ''}</p>
     </div>`;
   if (canEmbed && !item.restricted) {
     link.setAttribute('aria-haspopup', 'dialog');
@@ -159,8 +171,10 @@ let index = 0;
 function play(at) {
   index = (at + playlist.length) % playlist.length;
   const item = playlist[index];
-  viewer.classList.toggle('portrait-video', item.focus !== undefined);
+  viewer.classList.toggle('portrait-video', Boolean(item.vertical));
   byId('project-title').textContent = item.title;
+  byId('project-note').hidden = !item.note;
+  byId('project-note').textContent = item.note || '';
   byId('position').textContent = (index + 1) + ' / ' + playlist.length;
   byId('playlist').hidden = playlist.length < 2;
   byId('external').href = youtube(item);
